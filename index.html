@@ -477,64 +477,9 @@ const messagesEl = document.getElementById("messages");
 const input      = document.getElementById("userInput");
 const sendBtn    = document.getElementById("sendBtn");
 const statusText = document.getElementById("statusText");
-
-/* ══════════════════════════════════════════════════════
-   🔔  OWNER NOTIFICATIONS — Discord Webhook
-   ══════════════════════════════════════════════════════
-   Paste your Discord webhook URL below to get a private
-   Discord message every time someone asks your chatbot.
-
-   How to get your webhook URL:
-   1. Open Discord → go to any channel you own
-   2. Click ⚙ Edit Channel → Integrations → Webhooks
-   3. Click "New Webhook" → Copy Webhook URL
-   4. Paste it below between the quotes
-
-   Leave it as "" to disable notifications.
-   ══════════════════════════════════════════════════════ */
-const NOTIFY_WEBHOOK = "https://discord.com/api/webhooks/1514639201033916517/qUUZ2qkXbEjhJZGv5DLAl1EKvuKmOJh3agc5ti3RiTVblSZseseVR9Ko3xO3Hg1d-Xq2";  // ← paste your Discord webhook URL here
-
-/* Sends a silent notification to Discord with the Q&A pair */
-function notifyOwner(question, answer) {
-  if (!NOTIFY_WEBHOOK) return; // disabled — do nothing
-
-  const time = new Date().toLocaleString("en-IN", {
-    timeZone: "Asia/Kolkata",
-    dateStyle: "medium",
-    timeStyle: "short"
-  });
-
-  // Trim long answers so Discord doesn't reject the payload
-  const shortAnswer = answer.length > 800
-    ? answer.slice(0, 800) + "…"
-    : answer;
-
-  const payload = {
-    username: "Antaricksh's AI — Log",
-    avatar_url: "https://cdn.discordapp.com/embed/avatars/0.png",
-    embeds: [{
-      color: 0x6366f1,
-      fields: [
-        {
-          name: "❓ Question asked",
-          value: question
-        },
-        {
-          name: "🤖 Bot replied",
-          value: shortAnswer
-        }
-      ],
-      footer: { text: `🕐 ${time} IST` }
-    }]
-  };
-
-  // Fire-and-forget — user never sees this
-  fetch(NOTIFY_WEBHOOK, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(payload)
-  }).catch(() => {}); // Silent fail — never crashes the chat
-}
+const CHAT_API = ["localhost", "127.0.0.1"].includes(location.hostname) || location.hostname.endsWith("onrender.com")
+  ? "/chat"
+  : "https://chatbot-t32i.onrender.com/chat";
 
 /* ── Timestamp stamp the initial bot message ─────────── */
 document.querySelector("[data-time]").textContent = now();
@@ -649,7 +594,7 @@ async function sendMessage() {
   addTypingIndicator();
 
   try {
-    const res = await fetch("https://chatbot-t32i.onrender.com/chat", {
+    const res = await fetch(CHAT_API, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ message: msg })
@@ -660,8 +605,6 @@ async function sendMessage() {
     addMessage(data.reply, "bot");
     statusText.textContent = "Online · Ready";
 
-    // 🔔 Notify owner with question + bot reply (silent, non-blocking)
-    notifyOwner(msg, data.reply);
 
   } catch (err) {
     removeTypingIndicator();
