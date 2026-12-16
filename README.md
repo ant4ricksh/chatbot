@@ -58,3 +58,7 @@ Then open `http://localhost:3000`.
 ## Security
 
 API keys live in `.env` only. Never commit `.env`, and never put a key or a Discord webhook URL in frontend JavaScript — anyone can read public frontend code. Owner notifications, if wanted, run server-side via `DISCORD_WEBHOOK_URL`.
+
+## License
+
+MIT — see [LICENSE](LICENSE).
