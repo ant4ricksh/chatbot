@@ -81,7 +81,7 @@ body{font-family:'Inter',system-ui,sans-serif;color:var(--ink);height:100dvh;dis
 .yellow-card span{font-size:12.5px;font-weight:700;display:block;margin-top:5px;text-decoration:underline;text-underline-offset:3px}
 
 /* quick toggles = suggestion chips */
-.quick{display:flex;gap:9px;overflow-x:auto;padding:14px 16px 6px;scrollbar-width:none;flex-shrink:0}
+.quick{display:flex;gap:9px;overflow-x:auto;padding:10px 16px 4px;scrollbar-width:none;flex-shrink:0}
 .quick::-webkit-scrollbar{display:none}
 .toggle{flex-shrink:0;display:flex;align-items:center;gap:9px;cursor:pointer;font-family:inherit;
   background:var(--glass);border:1px solid var(--line);color:var(--ink);
@@ -98,7 +98,7 @@ body{font-family:'Inter',system-ui,sans-serif;color:var(--ink);height:100dvh;dis
 .toggle.on .switch::after{transform:translateX(14px)}
 
 /* messages */
-.messages{flex:1;overflow-y:auto;padding:16px 16px 8px;display:flex;flex-direction:column;gap:13px;scroll-behavior:smooth;min-height:0}
+.messages{flex:1;overflow-y:auto;padding:22px 18px 14px;display:flex;flex-direction:column;gap:16px;scroll-behavior:smooth;min-height:0}
 .messages::-webkit-scrollbar{width:4px}
 .messages::-webkit-scrollbar-thumb{background:rgba(255,255,255,.4);border-radius:4px}
 .msg-row{display:flex;animation:rise .38s cubic-bezier(.22,1,.36,1) both}
@@ -122,7 +122,7 @@ body{font-family:'Inter',system-ui,sans-serif;color:var(--ink);height:100dvh;dis
 @keyframes blink{0%,80%,100%{opacity:.3;transform:translateY(0)}40%{opacity:1;transform:translateY(-4px)}}
 
 /* input */
-.input-bar{padding:8px 16px 6px;flex-shrink:0}
+.input-bar{padding:10px 16px calc(18px + env(safe-area-inset-bottom));flex-shrink:0}
 .input-wrap{display:flex;align-items:flex-end;gap:9px;background:var(--glass-strong);
   border:1px solid var(--line);border-radius:26px;padding:7px 7px 7px 18px;
   backdrop-filter:blur(22px) saturate(1.6);-webkit-backdrop-filter:blur(22px) saturate(1.6);
@@ -171,40 +171,8 @@ body.light .timestamp{color:var(--ink-3);text-shadow:none}
       <div class="header-title">Antaricksh's AI</div>
       <div class="header-sub"><span class="status-dot"></span><span id="statusText">Online · Memory on</span></div>
     </div>
-    <button class="edit-pill" id="clearBtn">Clear</button>
+    <div style="display:flex;gap:8px;align-items:center"><button class="edit-pill" id="moonBtn" aria-label="Toggle light theme">☾</button><button class="edit-pill" id="clearBtn">Clear</button></div>
   </header>
-
-  <div class="dash" data-enter="2">
-    <div class="white-card">
-      <div class="row">
-        <div>
-          <div class="wc-label">MODEL</div>
-          <div class="wc-big">Gemini <span>2.5</span></div>
-          <div class="wc-sub">Flash · Checked and answering</div>
-        </div>
-        <button class="open-btn" id="newChatBtn">New chat</button>
-      </div>
-      <div class="progress"><div class="progress-fill" id="memFill"></div></div>
-      <div class="progress-note"><span>Conversation memory</span><span id="memNote">0 of 50 turns</span></div>
-    </div>
-    <div class="mini-row">
-      <div class="dark-card">
-        <div class="ring-wrap">
-          <svg width="58" height="58" viewBox="0 0 58 58">
-            <circle class="ring-bg" cx="29" cy="29" r="24"></circle>
-            <circle class="ring-fg" id="ringFg" cx="29" cy="29" r="24" stroke-dasharray="150.8" stroke-dashoffset="150.8"></circle>
-          </svg>
-          <div class="ring-num" id="ringNum">0</div>
-        </div>
-        <div><b id="ringTitle">Memory ready</b><span>He remembers this chat, even after reload</span></div>
-      </div>
-      <button class="yellow-card" id="updateCard">
-        <span class="yc-label">UPDATES</span>
-        <b>Eclipse glass</b>
-        <span id="updateNote">Check now</span>
-      </button>
-    </div>
-  </div>
 
   <div class="quick" id="chips" data-enter="3">
     <button class="toggle">Project idea<span class="switch"></span></button>
@@ -231,12 +199,6 @@ body.light .timestamp{color:var(--ink-3);text-shadow:none}
     </div>
   </div>
 
-  <nav class="dock" aria-label="Quick actions">
-    <button class="on" id="dockChat"><span class="ico">⌂</span>Chat</button>
-    <button id="dockRecent"><span class="ico">◷</span>Recent</button>
-    <button id="dockClear"><span class="ico">✕</span>Clear</button>
-    <button class="moon" id="dockMoon" aria-label="Toggle light theme">☾</button>
-  </nav>
 </div>
 
 <script>
@@ -266,12 +228,9 @@ function remember(role, text) {
   updateMemoryUI();
 }
 function updateMemoryUI() {
-  const n = history.length, pct = Math.min(100, Math.round(n / 50 * 100));
-  document.getElementById("memFill").style.width = Math.max(4, pct) + "%";
-  document.getElementById("memNote").textContent = `${n} of 50 turns`;
-  document.getElementById("ringNum").textContent = n;
-  document.getElementById("ringFg").style.strokeDashoffset = String(150.8 * (1 - n / 50));
-  document.getElementById("ringTitle").textContent = n ? `${n} turn${n === 1 ? "" : "s"} remembered` : "Memory ready";
+  const n = history.length;
+  if (statusText.textContent.startsWith("Online"))
+    statusText.textContent = n ? `Online · ${n} turn${n === 1 ? "" : "s"} remembered` : "Online · Memory on";
 }
 function now() {
   return new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
@@ -377,13 +336,8 @@ function clearChat() {
   input.focus();
 }
 document.getElementById("clearBtn").addEventListener("click", clearChat);
-document.getElementById("newChatBtn").addEventListener("click", clearChat);
-document.getElementById("dockClear").addEventListener("click", clearChat);
-document.getElementById("dockChat").addEventListener("click", () => {
-  messagesEl.scrollTo({ top: 0, behavior: "smooth" }); input.focus();
-});
-document.getElementById("dockRecent").addEventListener("click", scrollBottom);
-document.getElementById("dockMoon").addEventListener("click", e => {
+
+document.getElementById("moonBtn").addEventListener("click", e => {
   const light = document.body.classList.toggle("light");
   e.currentTarget.textContent = light ? "☀" : "☾";
   try { localStorage.setItem("antaricksh-ai-glass-theme", light ? "light" : "dark"); } catch {}
@@ -391,17 +345,9 @@ document.getElementById("dockMoon").addEventListener("click", e => {
 try {
   if (localStorage.getItem("antaricksh-ai-glass-theme") === "light") {
     document.body.classList.add("light");
-    document.getElementById("dockMoon").textContent = "☀";
+    document.getElementById("moonBtn").textContent = "☀";
   }
 } catch {}
-document.getElementById("updateCard").addEventListener("click", () => {
-  const note = document.getElementById("updateNote");
-  note.textContent = "Checking…";
-  fetch(CHAT_API.replace(/\/chat$/, "/health")).then(r => r.json()).then(d => {
-    note.textContent = d.ok ? "All good · Gemini ready" : "Backend waking up";
-  }).catch(() => { note.textContent = "Backend waking up"; });
-  setTimeout(() => { note.textContent = "Check now"; }, 4000);
-});
 
 sendBtn.addEventListener("click", () => sendMessage());
 input.addEventListener("keydown", e => {
