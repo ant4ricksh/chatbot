@@ -9,6 +9,9 @@ A web chatbot with a dark glass frontend and an Express backend powered by Googl
 - **Frontend:** dark glass UI (Inter + JetBrains Mono) in `index.html` — the server serves it at `/`, and Vercel serves the same file statically
 - **Backend:** Node.js + Express (`server.js`), Google Gemini via `@google/genai`
 - **Model:** `gemini-2.5-flash`
+- **Memory:** the chat is remembered in the visitor's browser
+  (`localStorage`), restored on reload, and the last 20 turns are sent
+  with each request so the bot keeps context. 🧹 Clear wipes it.
 
 ## API
 
@@ -21,8 +24,11 @@ A web chatbot with a dark glass frontend and an Express backend powered by Googl
 Request:
 
 ```json
-{ "message": "Hello" }
+{ "message": "Hello", "history": [{ "role": "user", "text": "My name is Antaricksh" }] }
 ```
+
+`history` is optional (last 20 turns, `role` is `user` or `model`) and
+gives the bot conversation memory.
 
 Response:
 

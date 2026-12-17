@@ -443,7 +443,11 @@ body {
         </div>
       </div>
     </div>
-    <div class="header-model">AI Assistant</div>
+    <div style="display:flex;align-items:center;gap:8px;">
+      <button id="clearBtn" title="Clear chat & memory" aria-label="Clear chat and memory"
+        style="background:var(--bg-glass);border:1px solid var(--border);color:var(--text-secondary);padding:4px 10px;border-radius:6px;font-size:11.5px;cursor:pointer;font-family:inherit;">🧹 Clear</button>
+      <div class="header-model">AI Assistant · 🧠 Memory on</div>
+    </div>
   </div>
 
   <!-- Messages -->
@@ -467,7 +471,7 @@ body {
         <svg viewBox="0 0 24 24"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
       </button>
     </div>
-    <div class="hint">Press <kbd style="background:rgba(255,255,255,0.06);padding:1px 5px;border-radius:4px;font-family:inherit;">Enter</kbd> to send</div>
+    <div class="hint">Press <kbd style="background:rgba(255,255,255,0.06);padding:1px 5px;border-radius:4px;font-family:inherit;">Enter</kbd> to send · 🧠 It remembers this chat, even after reload</div>
   </div>
 
 </div>
@@ -484,6 +488,24 @@ const CHAT_API = ["localhost", "127.0.0.1"].includes(location.hostname) || locat
 /* ── Timestamp stamp the initial bot message ─────────── */
 document.querySelector("[data-time]").textContent = now();
 
+/* ── Memory ───────────────────────────────────────────── */
+/* Chat history lives in this browser (localStorage), is restored on
+   reload, and the last 20 turns ride along with each request so the
+   bot remembers the conversation. Clear wipes it. */
+const MEMORY_KEY = "antaricksh-ai-history";
+let history = [];
+try { history = JSON.parse(localStorage.getItem(MEMORY_KEY) || "[]"); } catch { history = []; }
+if (!Array.isArray(history)) history = [];
+
+function saveHistory() {
+  try { localStorage.setItem(MEMORY_KEY, JSON.stringify(history.slice(-50))); } catch {}
+}
+function remember(role, text) {
+  history.push({ role: role === "user" ? "user" : "model", text });
+  history = history.slice(-50);
+  saveHistory();
+}
+
 /* ── Helpers ─────────────────────────────────────────── */
 function now() {
   return new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
@@ -494,7 +516,8 @@ function scrollBottom() {
 }
 
 /* ── Render a message row ─────────────────────────────── */
-function addMessage(text, role) {
+function addMessage(text, role, record = true) {
+  if (record) remember(role, text);
   const row = document.createElement("div");
   row.classList.add("msg-row", role);
 
@@ -584,6 +607,7 @@ async function sendMessage() {
   const msg = input.value.trim();
   if (!msg) return;
 
+  const priorHistory = history.slice(-20);
   addMessage(msg, "user");
   input.value = "";
   input.disabled = true;
@@ -597,7 +621,7 @@ async function sendMessage() {
     const res = await fetch(CHAT_API, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ message: msg })
+      body: JSON.stringify({ message: msg, history: priorHistory })
     });
 
     const data = await res.json();
@@ -608,7 +632,7 @@ async function sendMessage() {
 
   } catch (err) {
     removeTypingIndicator();
-    addMessage("⚠ Could not reach the server. Check your connection.", "bot");
+    addMessage("⚠ Could not reach the server. Check your connection.", "bot", false);
     statusText.textContent = "Connection error";
     console.error(err);
   } finally {
@@ -618,6 +642,18 @@ async function sendMessage() {
     input.focus();
   }
 }
+
+/* ── Restore remembered chat + Clear ──────────────────── */
+for (const turn of history) {
+  addMessage(turn.text, turn.role === "user" ? "user" : "bot", false);
+}
+document.getElementById("clearBtn").addEventListener("click", () => {
+  history = [];
+  try { localStorage.removeItem(MEMORY_KEY); } catch {}
+  messagesEl.querySelectorAll(".msg-row").forEach((row, i) => { if (i > 0) row.remove(); });
+  statusText.textContent = "Memory cleared · Ready";
+  input.focus();
+});
 
 /* ── Enter key ────────────────────────────────────────── */
 input.addEventListener("keydown", e => {

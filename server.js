@@ -11,7 +11,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
 
 app.use(cors());
-app.use(express.json({ limit: "16kb" }));
+app.use(express.json({ limit: "128kb" }));
 
 const ai = process.env.GEMINI_API_KEY
   ? new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY })
@@ -59,10 +59,25 @@ app.post("/chat", async (req, res) => {
   if (!ai) {
     return res.status(500).json({ reply: "Server is missing its GEMINI_API_KEY." });
   }
+  // Conversation memory: the frontend sends recent turns so the bot
+  // remembers context ("my name is X" → later "what's my name?").
+  // Sanitised and capped; old clients sending only {message} still work.
+  const rawHistory = Array.isArray(req.body?.history) ? req.body.history : [];
+  const history = rawHistory
+    .filter((h) => h && (h.role === "user" || h.role === "model")
+      && typeof h.text === "string" && h.text.trim())
+    .slice(-20)
+    .map((h) => ({ role: h.role, parts: [{ text: h.text.slice(0, 4000) }] }));
   try {
     const response = await ai.models.generateContent({
       model: "gemini-2.5-flash",
-      contents: message,
+      config: {
+        systemInstruction:
+          "You are Antaricksh's AI, a friendly assistant. Use the conversation " +
+          "history to remember what the user told you earlier in this chat " +
+          "(names, preferences, earlier questions) and refer back to it naturally.",
+      },
+      contents: [...history, { role: "user", parts: [{ text: message }] }],
     });
     const reply = response.text || "No reply from the model.";
     notifyOwner(message, reply);
