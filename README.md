@@ -6,7 +6,10 @@ A web chatbot with a dark glass frontend and an Express backend powered by Googl
 
 ## What it is
 
-- **Frontend:** dark glass UI (Inter + JetBrains Mono) in `index.html` — the server serves it at `/`, and Vercel serves the same file statically
+- **Frontend:** professional frosted-glass UI with jelly animations
+  (cursor-following glass shine, suggestion chips, auto-growing input)
+  in `index.html` — the server serves it at `/`, and Vercel serves the
+  same file statically
 - **Backend:** Node.js + Express (`server.js`), Google Gemini via `@google/genai`
 - **Model:** `gemini-2.5-flash`
 - **Memory:** the chat is remembered in the visitor's browser
